@@ -1,4 +1,6 @@
+// Original work: Copyright (c) 2026 RadiantByte (MIT). Line thickness added by C2G.
 #include "hitbox.hpp"
+#include <algorithm>
 #include <bedrocktools/memory/Signatures.hpp>
 #include "core/memory/Hooks.hpp"
 #include "core/RenderState.hpp"
@@ -251,9 +253,42 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
         lineCount = 0;
     };
 
-    const auto addLine = [&](Vec3 first, Vec3 second, std::uint32_t color) {
+    const auto addLineRaw = [&](Vec3 first, Vec3 second, std::uint32_t color) {
         if (lineCount == lines.size()) drawLines();
         lines[lineCount++] = {first, second, color};
+    };
+
+    // Thickness (C2G): the game's line mode is 1 px wide, so thicker lines are drawn
+    // as several parallel copies, offset sideways (perpendicular to both the line
+    // and the view direction) by about one pixel each.
+    // kPixelWorldScale = approx. world units per screen pixel per block of distance.
+    // It depends on FOV/resolution, so tune it if lines look too thin or too wide.
+    constexpr float kPixelWorldScale = 0.0015f;
+    const int copies = std::clamp(static_cast<int>(std::lround(g_hitboxMod->lineThickness)), 1, 8);
+
+    const auto addLine = [&](Vec3 first, Vec3 second, std::uint32_t color) {
+        if (copies <= 1) { addLineRaw(first, second, color); return; }
+
+        const float ex = second.x - first.x;
+        const float ey = second.y - first.y;
+        const float ez = second.z - first.z;
+        const float vx = (first.x + second.x) * 0.5f - camX;
+        const float vy = (first.y + second.y) * 0.5f - camY;
+        const float vz = (first.z + second.z) * 0.5f - camZ;
+
+        float px = ey * vz - ez * vy;
+        float py = ez * vx - ex * vz;
+        float pz = ex * vy - ey * vx;
+        const float plen = std::sqrt(px * px + py * py + pz * pz);
+        if (plen < 1e-5f) { addLineRaw(first, second, color); return; }
+        px /= plen; py /= plen; pz /= plen;
+
+        const float step = std::sqrt(vx * vx + vy * vy + vz * vz) * kPixelWorldScale;
+        for (int i = 0; i < copies; ++i) {
+            const float o = (static_cast<float>(i) - (copies - 1) * 0.5f) * step;
+            addLineRaw({first.x + px * o, first.y + py * o, first.z + pz * o},
+                       {second.x + px * o, second.y + py * o, second.z + pz * o}, color);
+        }
     };
 
     const auto addRectangle = [&](Vec3 min, Vec3 max, float y, std::uint32_t color) {
@@ -404,6 +439,7 @@ void HitboxModule::loadConfig(const nlohmann::json& j) {
     showEyeLine = j.value("showEyeLine", showEyeLine);
     showLookLine = j.value("showLookLine", showLookLine);
     lookLineLength = j.value("lookLineLength", lookLineLength);
+    lineThickness = std::clamp(j.value("lineThickness", lineThickness), 1.0f, 8.0f);
 
     auto parseColor = [&](const std::string& key, uint32_t& outColor) {
         if (j.contains(key)) {
@@ -427,6 +463,7 @@ void HitboxModule::saveConfig(nlohmann::json& j) {
     j["showEyeLine"] = showEyeLine;
     j["showLookLine"] = showLookLine;
     j["lookLineLength"] = lookLineLength;
+    j["lineThickness"] = lineThickness;
 
     char hexH[12], hexE[12], hexL[12];
     snprintf(hexH, sizeof(hexH), "#%08X", hitboxColor);
