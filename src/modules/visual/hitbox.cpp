@@ -264,7 +264,9 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
     // kPixelWorldScale = approx. world units per screen pixel per block of distance.
     // It depends on FOV/resolution, so tune it if lines look too thin or too wide.
     constexpr float kPixelWorldScale = 0.0015f;
-    const int copies = std::clamp(static_cast<int>(std::lround(g_hitboxMod->lineThickness)), 1, 8);
+    // The menu slider tops out at 20, so stretch 1..20 onto 1..40 parallel lines.
+    const float sliderValue = std::clamp(g_hitboxMod->lineThickness, 1.0f, 20.0f);
+    const int copies = std::clamp(static_cast<int>(std::lround(1.0f + (sliderValue - 1.0f) * (39.0f / 19.0f))), 1, 40);
 
     const auto addLine = [&](Vec3 first, Vec3 second, std::uint32_t color) {
         if (copies <= 1) { addLineRaw(first, second, color); return; }
@@ -439,7 +441,7 @@ void HitboxModule::loadConfig(const nlohmann::json& j) {
     showEyeLine = j.value("showEyeLine", showEyeLine);
     showLookLine = j.value("showLookLine", showLookLine);
     lookLineLength = j.value("lookLineLength", lookLineLength);
-    lineThickness = std::clamp(j.value("lineThickness", lineThickness), 1.0f, 8.0f);
+    lineThickness = std::clamp(j.value("lineThickness", lineThickness), 1.0f, 40.0f);
 
     auto parseColor = [&](const std::string& key, uint32_t& outColor) {
         if (j.contains(key)) {
