@@ -23,8 +23,8 @@
       "*.so"
     ],
     "labels": {
-      "BedrockTools.levipack": "LeviPack",
-      "libBedrockTools.so": "Native library"
+      "HitboxViz.levipack": "LeviPack",
+      "libHitboxViz.so": "Native library"
     }
   }
 }
