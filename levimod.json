@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "id": "bedrocktools",
-  "version": "1.5.14",
+  "id": "hitboxviz",
+  "version": "1.0.0",
   "minecraft_versions": [
     "1.26.6X.X"
   ],
   "info": {
-    "name": "BedrockTools",
-    "author": "MrPokeG",
-    "description": "A collection of utility, HUD, player, and visual modules for Minecraft Bedrock.",
+    "name": "Hitbox Visualization",
+    "author": "C2G",
+    "description": "Hitbox outlines with adjustable thickness, colours and look line. Made by C2G, based on BedrockTools (MIT).",
     "homepage_url": "https://github.com/QYCottage/BedrockTools",
     "icon": "assets/bedrocktools.png",
     "tags": [
