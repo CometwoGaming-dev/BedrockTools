@@ -91,54 +91,7 @@ bool ModuleRegistry::keybindBlocked() const {
 void registerAllModules() {
     auto& registry = ModuleRegistry::get();
     if (!registry.modules().empty()) return;
-    registry.emplace<FullbrightModule>();
-    registry.emplace<MotionBlurModule>();
-    registry.emplace<FogColorModule>();
-    registry.emplace<GlintColorModule>();
-    registry.emplace<TntTimerModule>();
-    registry.emplace<NoFogModule>();
-    registry.emplace<PingCounterModule>();
-    registry.emplace<ReachCounterModule>();
-    registry.emplace<ComboDisplay>();
-    registry.emplace<BreakIndicatorModule>();
-    registry.emplace<PlayerCoordsModule>();
-    registry.emplace<CompassModule>();
-    registry.emplace<ArmorHudModule>();
-    registry.emplace<PotionHudModule>();
-    registry.emplace<TimeChangerModule>();
-    registry.emplace<WorldTimeModule>();
-    registry.emplace<TotemCounterModule>();
-    registry.emplace<ArrowCounterModule>();
-    registry.emplace<PotCounterModule>();
-    registry.emplace<QuickLootModule>();
-    registry.emplace<AutoSprintModule>();
-    registry.emplace<WeatherChangerModule>();
-    registry.emplace<NickModule>();
-    registry.emplace<NoDisconnectModule>();
-    registry.emplace<ChatTimestampsModule>();
-    registry.emplace<NoTouchBorderModule>();
-    registry.emplace<CpsLimiterModule>();
-    registry.emplace<SpeedDisplayModule>();
-    registry.emplace<DebugMenuModule>();
-    registry.emplace<ViewModelModule>();
-    registry.emplace<MapPreviewModule>();
-    registry.emplace<ChatHeadsModule>();
-    registry.emplace<ColoredLightsModule>();
-    registry.emplace<SwingModifierModule>();
-    registry.emplace<KeystrokesModule>();
-    registry.emplace<ThirdPersonNametagModule>();
-    registry.emplace<TablistModule>();
-    registry.emplace<ChunkBorderModule>();
+    // Hitbox-only build (C2G): all other BedrockTools modules are intentionally not registered.
+    // Original project: Copyright (c) 2026 RadiantByte (MIT).
     registry.emplace<HitboxModule>();
-    registry.emplace<ZoomModule>();
-    registry.emplace<FreelookModule>();
-    registry.emplace<CinematicCameraModule>();
-    registry.emplace<BreadcrumbsModule>();
-    registry.emplace<SkinStealerModule>();
-    registry.emplace<AutoGG>();
-    registry.emplace<HiveUtilsModule>();
-    registry.emplace<LightOverlayModule>();
-    registry.emplace<ShulkerPreviewModule>();
-    registry.emplace<ConnectedGlassModule>();
-    registry.emplace<ForceGlobalRPModule>();
 }
