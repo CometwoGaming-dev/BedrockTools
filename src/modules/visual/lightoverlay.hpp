@@ -24,18 +24,5 @@ public:
     
     uint32_t safeColor = 0xFF00FF00;    
     uint32_t dangerColor = 0xFFFF0000;  
-    int dangerThreshold = 7; 
-
-private:
-    void applyPatch();
-
-    bool m_patched;
-    void* m_patchTarget;
-
-    void* m_tessBeginAddr;
-    void* m_tessColorAddr;
-    void* m_tessVertexAddr;
-    void* m_renderMeshAddr;
-    void* m_renderMesh2Addr;
-    void* m_renderMaterialGroupAddr;
+    int dangerThreshold = 7;
 };

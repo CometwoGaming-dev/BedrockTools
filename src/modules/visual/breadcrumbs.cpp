@@ -1,6 +1,6 @@
 #include "breadcrumbs.hpp"
 #include <bedrocktools/memory/Signatures.hpp>
-#include "core/memory/Hooks.hpp"
+#include "core/WorldRenderPass.hpp"
 #include "core/RenderState.hpp"
 #include <bedrocktools/sdk/Memory.hpp>
 #include <bedrocktools/events/EventBus.hpp>
@@ -17,89 +17,6 @@ typedef void (*Tessellator_color_t)(void* tessellator, float r, float g, float b
 typedef void (*Tessellator_vertex_t)(void* tessellator, float x, float y, float z);
 typedef void (*MeshHelpers_renderMeshImmediately_t)(void* screenContext, void* tessellator, void* material, char* pad);
 
-struct HashedString {
-    uint64_t mStrHash;
-    std::string mStr;
-    mutable const HashedString* mLastMatch;
-
-    HashedString() : mStrHash(0), mStr(), mLastMatch(nullptr) {}
-
-    explicit HashedString(const char* str) : mLastMatch(nullptr) {
-        mStr = str ? str : "";
-        mStrHash = computeHash(mStr);
-    }
-
-private:
-    static uint64_t computeHash(const std::string& str) {
-        if (str.empty()) return 0;
-        constexpr uint64_t kOffset = 0xCBF29CE484222325ULL;
-        constexpr uint64_t kPrime = 0x100000001B3ULL;
-        uint64_t hash = kOffset;
-        for (char ch : str)
-            hash = static_cast<uint64_t>(static_cast<unsigned char>(ch)) ^ (kPrime * hash);
-        return hash;
-    }
-};
-
-struct MaterialPtr {
-    void* sharedPtrData[2]{nullptr, nullptr};
-
-    MaterialPtr() = default;
-    MaterialPtr(const MaterialPtr&) = delete;
-    MaterialPtr& operator=(const MaterialPtr&) = delete;
-
-    MaterialPtr(MaterialPtr&& other) noexcept
-        : sharedPtrData{other.sharedPtrData[0], other.sharedPtrData[1]} {
-        other.sharedPtrData[0] = nullptr;
-        other.sharedPtrData[1] = nullptr;
-    }
-
-    MaterialPtr& operator=(MaterialPtr&& other) noexcept {
-        if (this != &other) {
-            sharedPtrData[0] = other.sharedPtrData[0];
-            sharedPtrData[1] = other.sharedPtrData[1];
-            other.sharedPtrData[0] = nullptr;
-            other.sharedPtrData[1] = nullptr;
-        }
-        return *this;
-    }
-
-    ~MaterialPtr() {}
-
-    explicit operator bool() const {
-        return sharedPtrData[0] != nullptr;
-    }
-};
-
-static uintptr_t resolveADRP(uint32_t* insns, size_t count, uint32_t targetReg) {
-    for (size_t i = 0; i < count; i++) {
-        uint32_t insn = insns[i];
-        if ((insn & 0x1F) != targetReg) continue;
-
-        if ((insn & 0x9F000000) == 0x90000000) {
-            uintptr_t page = ((uintptr_t)&insns[i] & ~0xFFFULL)
-                           + ((int64_t)((uint64_t)((insn >> 3) & 0x1FFFFC | (insn >> 29) & 3) << 43) >> 31);
-
-            for (size_t j = i + 1; j < count; j++) {
-                uint32_t add = insns[j];
-                if ((add & 0xFF000000) == 0x91000000 &&
-                    ((add >> 5) & 0x1F) == targetReg &&
-                    (add & 0x1F) == targetReg) {
-                    uint32_t imm12 = (add >> 10) & 0xFFF;
-                    if (add & 0x400000) imm12 <<= 12;
-                    return page + imm12;
-                }
-                if ((add & 0x1F) == targetReg) break;
-            }
-        }
-        if ((insn & 0x9F000000) == 0x10000000) {
-            int64_t imm = (int64_t)((uint64_t)((insn >> 3) & 0x1FFFFC | (insn >> 29)) << 43) >> 43;
-            return (uintptr_t)&insns[i] + imm;
-        }
-    }
-    return 0;
-}
-
 static BreadcrumbsModule* g_breadcrumbsMod = nullptr;
 static std::mutex s_pointsMutex;
 
@@ -108,10 +25,7 @@ static Tessellator_color_t                s_tessColor = nullptr;
 static Tessellator_vertex_t               s_tessVertex = nullptr;
 static MeshHelpers_renderMeshImmediately_t s_renderMesh = nullptr;
 
-static MaterialPtr s_matSelection;
-static uintptr_t    s_renderMaterialGroup = 0;
 
-static void (*_renderLevel_orig)(void* _this, void* screenContext, void* a3);
 
 struct AABB {
     bedrocktools::sdk::Vec3 min;
@@ -179,30 +93,7 @@ static void s_breadcrumbsTickCallback(void* _this) {
     }
 }
 
-static MaterialPtr getMaterial(const char* name) {
-    if (!s_renderMaterialGroup) return {};
-
-    HashedString hs(name);
-
-    void** vtable = *reinterpret_cast<void***>(s_renderMaterialGroup);
-    if (!vtable || !vtable[2]) return {};
-
-    using getMat_t = MaterialPtr(*)(void*, const HashedString*);
-    return reinterpret_cast<getMat_t>(vtable[2])((void*)s_renderMaterialGroup, &hs);
-}
-
-static void ensureMaterials() {
-    if (s_matSelection) return;
-    if (!s_renderMaterialGroup) return;
-
-    if (!s_matSelection) s_matSelection = getMaterial("selection_box");
-}
-
-static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
-    if (_renderLevel_orig) {
-        _renderLevel_orig(_this, screenContext, a3);
-    }
-
+static void renderWorldOverlay(void* _this, void* screenContext) {
     if (!g_breadcrumbsMod || !g_breadcrumbsMod->enabled) return;
     if (!s_tessBegin || !s_tessColor || !s_tessVertex || !s_renderMesh) return;
     if (!screenContext || (uintptr_t)screenContext < 0x1000) return;
@@ -225,9 +116,8 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
     float camY = *(float*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 4);
     float camZ = *(float*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mCamPos + 8);
 
-    ensureMaterials();
-
-    void* matOutline = s_matSelection ? (void*)&s_matSelection : (void*)(lrpPtr + bedrocktools::sdk::offsets::LevelRendererPlayer::mSelectionOverlayMaterial);
+    auto* matOutline = bedrocktools::core::selectionBoxMaterial(reinterpret_cast<void*>(lrpPtr));
+    if (!matOutline) return;
 
     bedrocktools::core::ScopedShaderColor shaderColor(screenContext);
     if (!shaderColor) return;
@@ -239,7 +129,7 @@ static void _renderLevel_hook(void* _this, void* screenContext, void* a3) {
         float b = ((color      ) & 0xFF) / 255.0f;
         float baseA = ((color >> 24) & 0xFF) / 255.0f;
 
-        char pad[0x58];
+        alignas(8) char pad[bedrocktools::sdk::offsets::OverlayMesh::RenderMeshDataSize]{};
 
         int lineCount = points.size() * 4; 
         if (points.size() > 1) {
@@ -340,14 +230,6 @@ BreadcrumbsModule::BreadcrumbsModule()
     
     showInMenu = true;
 
-    m_patched = false;
-    m_patchTarget = nullptr;
-    m_tessBeginAddr = nullptr;
-    m_tessColorAddr = nullptr;
-    m_tessVertexAddr = nullptr;
-    m_renderMeshAddr = nullptr;
-    m_renderMesh2Addr = nullptr;
-    m_renderMaterialGroupAddr = nullptr;
     g_breadcrumbsMod = this;
 }
 
@@ -356,46 +238,25 @@ BreadcrumbsModule::~BreadcrumbsModule() {
 }
 
 void BreadcrumbsModule::onInit() {
-    uintptr_t addr = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderLevel);
-    if (addr != 0) {
-        m_patchTarget = (void*)addr;
-    }
-
     uintptr_t tb = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorBegin);
-    if (tb) { m_tessBeginAddr = (void*)tb; s_tessBegin = (Tessellator_begin_t)tb; }
+    if (tb) s_tessBegin = (Tessellator_begin_t)tb;
 
     uintptr_t tc = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorColor);
-    if (tc) { m_tessColorAddr = (void*)tc; s_tessColor = (Tessellator_color_t)tc; }
+    if (tc) s_tessColor = (Tessellator_color_t)tc;
 
     uintptr_t tv = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::TessellatorVertex);
-    if (tv) { m_tessVertexAddr = (void*)tv; s_tessVertex = (Tessellator_vertex_t)tv; }
+    if (tv) s_tessVertex = (Tessellator_vertex_t)tv;
 
     uintptr_t rm = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::MeshHelpersRenderMeshImmediately2);
     if (rm) {
-        m_renderMesh2Addr = (void*)rm;
         s_renderMesh = (MeshHelpers_renderMeshImmediately_t)rm;
-    }
-
-    uintptr_t rmg = bedrocktools::memory::resolve(bedrocktools::memory::SignatureId::RenderMaterialGroupCommon);
-    if (rmg) {
-        m_renderMaterialGroupAddr = (void*)rmg;
-        uintptr_t groupAddr = resolveADRP(reinterpret_cast<uint32_t*>(rmg), 2, 0);
-        if (groupAddr) {
-            s_renderMaterialGroup = groupAddr + bedrocktools::sdk::offsets::MaterialGroup::mRenderMaterialGroupOffset;
-        }
     }
 
     bedrocktools::events::bus().subscribe<bedrocktools::events::LocalPlayerTickEvent>([](auto& event) { s_breadcrumbsTickCallback(event.player); });
 }
 
-void BreadcrumbsModule::applyPatch() {
-    if (m_patched || !m_patchTarget) return;
-    bedrocktools::hooks::install(m_patchTarget, (void*)_renderLevel_hook, (void**)&_renderLevel_orig);
-    m_patched = true;
-}
-
 void BreadcrumbsModule::onEnable() {
-    applyPatch();
+    bedrocktools::core::worldrender::subscribe(bedrocktools::core::worldrender::Phase::After, renderWorldOverlay);
 }
 
 void BreadcrumbsModule::onDisable() {
