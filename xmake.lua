@@ -25,7 +25,7 @@ target("BedrockToolsSDK")
     add_packages("entt", {public = true})
     add_defines("ENTT_PACKED_PAGE=128", "ENTT_SPARSE_PAGE=2048", {public = true})
 
-target("BedrockTools")
+target("HitboxViz")
     set_kind("shared")
     set_languages("c++20")
     set_strip("all")
@@ -36,10 +36,10 @@ target("BedrockTools")
 
     if is_plat("android") then
         set_runtimes("c++_shared")
-        add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions", "-w")
+        add_cxflags("-fPIC", "-fvisibility=hidden", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions", "-w")
         add_cxxflags("-fno-rtti")
         add_shflags("-Wl,--gc-sections", "-Wl,--hash-style=gnu", "-Wl,-z,max-page-size=16384",
-                    "-Wl,-soname,libBedrockTools.so")
+                    "-Wl,-soname,libHitboxViz.so")
         add_links("android", "log", "EGL", "GLESv3", "GLESv2")
     end
 
@@ -52,7 +52,7 @@ target("BedrockTools")
             python = find_tool("py")
             if python then table.insert(args, "-3") end
         end
-        assert(python, "Python 3 is required to package BedrockTools.mcmod")
+        assert(python, "Python 3 is required to package HitboxViz.mcmod")
         table.insert(args, path.join(os.projectdir(), "scripts", "package_mcmod.py"))
         table.insert(args, "--library")
         table.insert(args, target:targetfile())
@@ -63,6 +63,6 @@ target("BedrockTools")
         table.insert(args, "--version-header")
         table.insert(args, path.join(os.projectdir(), "include", "bedrocktools", "Version.hpp"))
         table.insert(args, "--output")
-        table.insert(args, path.join(target:targetdir(), "BedrockTools.mcmod"))
+        table.insert(args, path.join(target:targetdir(), "HitboxViz.mcmod"))
         os.vrunv(python.program, args)
     end)
