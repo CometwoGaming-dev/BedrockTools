@@ -1,32 +1,22 @@
 name: Build
-
 on:
   push:
-    branches: [main, master]
-  pull_request:
-  workflow_dispatch:
-
+    branches: [reach-mod]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup xmake
-        uses: xmake-io/github-action-setup-xmake@v1
-
+      - uses: xmake-io/github-action-setup-xmake@v1
       - uses: nttld/setup-ndk@v1
         id: ndk
         with:
           ndk-version: r28c
-
-      - name: Build and package
-        run: |
+      - run: |
           xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }}
           xmake -y
-
       - uses: actions/upload-artifact@v4
         with:
-          name: HitboxViz-mcmod
-          path: build/android/arm64-v8a/release/HitboxViz.mcmod
+          name: ReachVisualization-mcmod
+          path: build/android/arm64-v8a/release/ReachVisualization.mcmod
           if-no-files-found: error
