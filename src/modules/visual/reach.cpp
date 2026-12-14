@@ -69,7 +69,10 @@ bool targetInRange(const Vec3& me, float radius) {
     for (const auto& entry : nearby.entries()) {
         auto* actor = entry.actor;
         if (!actor || static_cast<void*>(actor) == g_player) continue;
-        if (!s_isPlayer(actor) || s_isInvisible(actor)) continue;
+        // Players and mobs (including bots) count; invisible ones do not.
+        const auto categories = *reinterpret_cast<std::uint32_t*>(
+            reinterpret_cast<std::uintptr_t>(actor) + off::Actor::mCategories);
+        if ((!s_isPlayer(actor) && !(categories & 2)) || s_isInvisible(actor)) continue;
         Vec3 feet{};
         if (!feetOf(actor, feet)) continue;
         const float dx = feet.x - me.x, dz = feet.z - me.z, dist = std::hypot(dx, dz);
@@ -166,3 +169,4 @@ void ReachModule::saveConfig(nlohmann::json& j) {
     j["circleColor"] = circleColor;
     j["inRangeColor"] = inRangeColor;
 }
+
