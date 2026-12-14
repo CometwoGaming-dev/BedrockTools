@@ -37,7 +37,7 @@
 #include "hud/tablist.hpp"
 #include "hud/combocounter.hpp"
 #include "visual/chunkborder.hpp"
-#include "visual/hitbox.hpp"
+#include "visual/reach.hpp"
 #include "visual/zoom.hpp"
 #include "visual/freelook.hpp"
 #include "visual/cinematiccamera.hpp"
@@ -93,5 +93,5 @@ void registerAllModules() {
     if (!registry.modules().empty()) return;
     // Hitbox-only build (C2G): all other BedrockTools modules are intentionally not registered.
     // Original project: Copyright (c) 2026 RadiantByte (MIT).
-    registry.emplace<HitboxModule>();
+    registry.emplace<ReachModule>();
 }

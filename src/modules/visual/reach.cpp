@@ -1,30 +1,4 @@
-#!/usr/bin/env python3
-"""Turns a copy of BedrockTools (hitbox-2670) into Reach Visualization by C2G.
-Run once from the repo root. BedrockTools (c) 2026 RadiantByte, MIT."""
-from pathlib import Path
-
-HPP = r'''// Reach Visualization by C2G. Based on BedrockTools, (c) 2026 RadiantByte (MIT).
-#pragma once
-#include "../Module.hpp"
-#include <string>
-
-class ReachModule : public Module {
-public:
-    ReachModule();
-    void onInit() override;
-    void onEnable() override;
-    void loadConfig(const nlohmann::json& j) override;
-    void saveConfig(nlohmann::json& j) override;
-
-    float radius = 3.0f;         // blocks
-    float lineThickness = 4.0f;  // 1..20
-    float opacity = 0.8f;        // 0..1
-    std::string circleColor = "#FFFFFFFF";
-    std::string inRangeColor = "#FFFF0000";
-};
-'''
-
-CPP = r'''// Reach Visualization by C2G. Based on BedrockTools, (c) 2026 RadiantByte (MIT).
+// Reach Visualization by C2G. Based on BedrockTools, (c) 2026 RadiantByte (MIT).
 // Visual only: reads positions and draws lines. It writes nothing to the game.
 #include "reach.hpp"
 #include "core/RenderState.hpp"
@@ -192,35 +166,3 @@ void ReachModule::saveConfig(nlohmann::json& j) {
     j["circleColor"] = circleColor;
     j["inRangeColor"] = inRangeColor;
 }
-'''
-
-def sub(path, old, new):
-    p = Path(path)
-    text = p.read_text(encoding="utf-8")
-    if old not in text:
-        raise SystemExit(f"{path}: expected text not found: {old}")
-    p.write_text(text.replace(old, new), encoding="utf-8")
-
-visual = Path("src/modules/visual")
-(visual / "reach.hpp").write_text(HPP, encoding="utf-8")
-(visual / "reach.cpp").write_text(CPP, encoding="utf-8")
-for name in ("hitbox.hpp", "hitbox.cpp"):
-    (visual / name).unlink()
-
-reg = "src/modules/ModuleRegistry.cpp"
-sub(reg, '"visual/hitbox.hpp"', '"visual/reach.hpp"')
-sub(reg, "emplace<HitboxModule>", "emplace<ReachModule>")
-menu = "src/launcher/ModuleMenu.cpp"
-sub(menu, '"hitboxviz."', '"reachvis."')
-sub(menu, '"Hitbox Visualization"', '"Reach Visualization"')
-sub(menu, '"HitboxViz"', '"ReachVisualization"')
-sub(menu, '} else if (kLower.find("range") != std::string::npos) {',
-    '} else if (kLower == "radius") {\n                    minVal = 0.5f;\n'
-    '                    maxVal = 8.0f;\n'
-    '                } else if (kLower.find("range") != std::string::npos) {')
-ver = "include/bedrocktools/Version.hpp"
-sub(ver, '"HitboxVisualization"', '"ReachVisualization"')
-sub(ver, "Hitbox visualization", "Reach visualization")
-for path in (ver, "xmake.lua", "scripts/package_mcmod.py"):
-    sub(path, "HitboxViz", "ReachVisualization")
-print("Converted to Reach Visualization")

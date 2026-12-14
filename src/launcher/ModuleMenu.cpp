@@ -11,7 +11,7 @@
 #include <vector>
 
 // Hitbox Visualization (C2G): menu ids are prefixed so this mod can run next to BedrockTools.
-static constexpr std::string_view kIdPrefix = "hitboxviz.";
+static constexpr std::string_view kIdPrefix = "reachvis.";
 
 static std::string_view stripId(std::string_view id) {
     if (id.substr(0, kIdPrefix.size()) == kIdPrefix) id.remove_prefix(kIdPrefix.size());
@@ -81,7 +81,7 @@ void registerModulesWithLauncher() {
     for (auto* mod : modules) {
         if (!mod->showInMenu) continue;
 
-        pl::modmenu::ModuleBuilder builder(std::string(kIdPrefix) + std::string(mod->moduleId), "Hitbox Visualization");
+        pl::modmenu::ModuleBuilder builder(std::string(kIdPrefix) + std::string(mod->moduleId), "Reach Visualization");
         builder.description(mod->description)
                 .modId(bedrocktools::core::Runtime::get().modId())
                 .defaultEnabled(mod->masterEnabled)
@@ -215,6 +215,9 @@ void registerModulesWithLauncher() {
                            kLower.find("posx") != std::string::npos ||
                            kLower.find("posy") != std::string::npos) {
                     maxVal = 2000.0f;
+                } else if (kLower == "radius") {
+                    minVal = 0.5f;
+                    maxVal = 8.0f;
                 } else if (kLower.find("range") != std::string::npos) {
                     maxVal = 180.0f;
                 } else if (kLower.find("fov") != std::string::npos) {
@@ -273,7 +276,7 @@ void registerModulesWithLauncher() {
         if (builder.registerModule()) {
             mod->onMenuRegistered();
         } else {
-            pl::log::Logger::getOrCreate("HitboxViz").error("Module registration failed: {}", mod->moduleId);
+            pl::log::Logger::getOrCreate("ReachVisualization").error("Module registration failed: {}", mod->moduleId);
         }
     }
 }
