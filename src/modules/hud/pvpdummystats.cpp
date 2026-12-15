@@ -440,7 +440,8 @@ void PvPDummyStats::onFrame() {
         }
     }
 
-    if (!cmds.empty()) ::submitDrawCommands(moduleId, cmds);
+    // Must equal kIdPrefix in launcher/ModuleMenu.cpp: the menu registers "<prefix><moduleId>".
+    if (!cmds.empty()) ::submitDrawCommands(std::string("pvpstats.") + moduleId, cmds);
 }
 
 void PvPDummyStats::loadConfig(const nlohmann::json& j) {
