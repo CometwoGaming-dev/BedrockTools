@@ -49,6 +49,7 @@
 #include "player/autogg.hpp"
 #include "misc/hiveutils.hpp"
 #include "visual/swingmodifier.hpp"
+#include "hud/pvpdummystats.hpp"
 
 ModuleRegistry& ModuleRegistry::get() {
     static ModuleRegistry registry;
@@ -94,4 +95,5 @@ void registerAllModules() {
     // Hitbox-only build (C2G): all other BedrockTools modules are intentionally not registered.
     // Original project: Copyright (c) 2026 RadiantByte (MIT).
     registry.emplace<ReachModule>();
+    registry.emplace<PvPDummyStats>();
 }
