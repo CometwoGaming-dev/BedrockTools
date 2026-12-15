@@ -94,6 +94,5 @@ void registerAllModules() {
     if (!registry.modules().empty()) return;
     // Hitbox-only build (C2G): all other BedrockTools modules are intentionally not registered.
     // Original project: Copyright (c) 2026 RadiantByte (MIT).
-    registry.emplace<ReachModule>();
     registry.emplace<PvPDummyStats>();
 }
