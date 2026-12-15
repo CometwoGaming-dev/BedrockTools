@@ -215,6 +215,9 @@ void registerModulesWithLauncher() {
                            kLower.find("posx") != std::string::npos ||
                            kLower.find("posy") != std::string::npos) {
                     maxVal = 2000.0f;
+                } else if (kLower == "inrangedistance") {
+                    minVal = 0.5f;
+                    maxVal = 8.0f;
                 } else if (kLower.find("range") != std::string::npos) {
                     maxVal = 180.0f;
                 } else if (kLower.find("fov") != std::string::npos) {
