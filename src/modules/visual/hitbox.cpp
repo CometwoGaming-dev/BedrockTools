@@ -1,4 +1,4 @@
-// Original work: Copyright (c) 2026 RadiantByte (MIT). Line thickness added by C2G.
+// Original work: Copyright (c) 2026 RadiantByte (MIT). Line thickness and in-range colour added by C2G.
 #include "hitbox.hpp"
 #include <algorithm>
 #include <bedrocktools/memory/Signatures.hpp>
@@ -199,11 +199,24 @@ static void renderWorldOverlay(void* _this, void* screenContext) {
     const float dz = camZ - localPos.z;
     const bool isThirdPerson = (dx * dx + dy * dy + dz * dz) > 0.05f;
 
-    const auto renderActor = [&](void* actor) {
+    const auto renderActor = [&](void* actor, bool isSelf = false) {
         AABB aabb;
         if (!getActorAABB(actor, aabb)) return;
         const auto [min, max] = aabb;
-        const auto boxColor = g_hitboxMod->hitboxColor;
+        std::uint32_t boxColor = g_hitboxMod->hitboxColor;
+
+        // In-range colour (C2G): distance from your eyes to the nearest point of the
+        // target's box, so it flips at the same moment a hit could reach the hitbox.
+        if (g_hitboxMod->inRange && !isSelf) {
+            const float cx = std::clamp(localPos.x, min.x, max.x);
+            const float cy = std::clamp(localPos.y + 1.62f, min.y, max.y);
+            const float cz = std::clamp(localPos.z, min.z, max.z);
+            const float ex = cx - localPos.x;
+            const float ey = cy - (localPos.y + 1.62f);
+            const float ez = cz - localPos.z;
+            const float reach = g_hitboxMod->inRangeDistance;
+            if (ex * ex + ey * ey + ez * ez <= reach * reach) boxColor = g_hitboxMod->inRangeColor;
+        }
 
         addRectangle(min, max, min.y, boxColor);
         addRectangle(min, max, max.y, boxColor);
@@ -231,7 +244,7 @@ static void renderWorldOverlay(void* _this, void* screenContext) {
         }
     };
 
-    if (g_hitboxMod->showSelf && isThirdPerson) renderActor(g_localPlayerPtr);
+    if (g_hitboxMod->showSelf && isThirdPerson) renderActor(g_localPlayerPtr, true);
 
     if (g_hitboxMod->showPlayers || g_hitboxMod->showEntities) {
         const bedrocktools::sdk::NearbyActors nearby{
@@ -305,6 +318,8 @@ void HitboxModule::loadConfig(const nlohmann::json& j) {
     showLookLine = j.value("showLookLine", showLookLine);
     lookLineLength = j.value("lookLineLength", lookLineLength);
     lineThickness = std::clamp(j.value("lineThickness", lineThickness), 1.0f, 40.0f);
+    inRange = j.value("inRange", inRange);
+    inRangeDistance = std::clamp(j.value("inRangeDistance", inRangeDistance), 0.5f, 8.0f);
 
     auto parseColor = [&](const std::string& key, uint32_t& outColor) {
         if (j.contains(key)) {
@@ -318,6 +333,7 @@ void HitboxModule::loadConfig(const nlohmann::json& j) {
     parseColor("hitboxColor", hitboxColor);
     parseColor("eyeLineColor", eyeLineColor);
     parseColor("lookLineColor", lookLineColor);
+    parseColor("inRangeColor", inRangeColor);
 }
 
 void HitboxModule::saveConfig(nlohmann::json& j) {
@@ -329,13 +345,17 @@ void HitboxModule::saveConfig(nlohmann::json& j) {
     j["showLookLine"] = showLookLine;
     j["lookLineLength"] = lookLineLength;
     j["lineThickness"] = lineThickness;
+    j["inRange"] = inRange;
+    j["inRangeDistance"] = inRangeDistance;
 
-    char hexH[12], hexE[12], hexL[12];
+    char hexH[12], hexE[12], hexL[12], hexR[12];
     snprintf(hexH, sizeof(hexH), "#%08X", hitboxColor);
     snprintf(hexE, sizeof(hexE), "#%08X", eyeLineColor);
     snprintf(hexL, sizeof(hexL), "#%08X", lookLineColor);
+    snprintf(hexR, sizeof(hexR), "#%08X", inRangeColor);
 
     j["hitboxColor"] = std::string(hexH);
     j["eyeLineColor"] = std::string(hexE);
     j["lookLineColor"] = std::string(hexL);
+    j["inRangeColor"] = std::string(hexR);
 }

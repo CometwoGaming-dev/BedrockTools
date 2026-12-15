@@ -29,4 +29,10 @@ public:
     uint32_t hitboxColor = 0xFFFFFFFF;   
     uint32_t eyeLineColor = 0xFFFF0000;  
     uint32_t lookLineColor = 0xFF0000FF;
+
+    // Hitbox turns inRangeColor while the target is within inRangeDistance of you (C2G).
+    // Key names share the "inRange" prefix so the menu groups them under the toggle.
+    bool inRange = true;
+    uint32_t inRangeColor = 0xFFFF0000;  // red
+    float inRangeDistance = 3.0f;        // blocks, eye -> nearest point of the target's box
 };
