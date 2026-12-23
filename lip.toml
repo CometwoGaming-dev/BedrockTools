@@ -3,7 +3,7 @@ id = "github.com/CometwoGaming-dev/HitboxViz"
 version = "1.0.0"
 
 [info]
-name = "HitboxViz"
+name = "BETTER HITBOX VISUALIZATION"
 description = "Shows entity hitboxes. Based on BedrockTools by RadiantByte."
 tags = ["visual"]
 logo = "https://raw.githubusercontent.com/CometwoGaming-dev/HitboxViz/hitbox-2670/icon.png"
