@@ -3,7 +3,7 @@ id = "github.com/CometwoGaming-dev/BedrockTools"
 version = "1.0.0"
 
 [info]
-name = "Hitbox"
+name = "HitboxViz"
 description = "Shows entity hitboxes. Based on BedrockTools by RadiantByte."
 tags = ["visual"]
 logo = "https://raw.githubusercontent.com/CometwoGaming-dev/BedrockTools/hitbox-2670/icon.png"
@@ -17,4 +17,4 @@ platform = "android-arm64"
 
 [[variants."".assets]]
 type = "mcmod"
-urls = ["https://{{id}}/releases/download/v{{version}}/Hitbox.mcmod"]
+urls = ["https://{{id}}/releases/download/v{{version}}/HitboxViz.mcmod"]
