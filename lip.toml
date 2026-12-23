@@ -1,12 +1,12 @@
 format = 4
-id = "github.com/CometwoGaming-dev/BedrockTools"
+id = "github.com/CometwoGaming-dev/HitboxViz"
 version = "1.0.0"
 
 [info]
 name = "HitboxViz"
 description = "Shows entity hitboxes. Based on BedrockTools by RadiantByte."
 tags = ["visual"]
-logo = "https://raw.githubusercontent.com/CometwoGaming-dev/BedrockTools/hitbox-2670/icon.png"
+logo = "https://raw.githubusercontent.com/CometwoGaming-dev/HitboxViz/hitbox-2670/icon.png"
 
 [[variants.""]]
 side = "client"
