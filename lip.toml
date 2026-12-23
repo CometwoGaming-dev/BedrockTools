@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/CometwoGaming-dev/HitboxViz"
-version = "1.0.0"
+version = "1.0.1"
 
 [info]
 name = "BETTER HITBOX VISUALIZATION"
